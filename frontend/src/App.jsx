@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import DatePicker from "./components/DatePicker.jsx";
 
+const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
+
 const CATEGORIES = [
   { id: "general", label: "General" },
   { id: "petronas", label: "Petronas" },
@@ -147,7 +149,7 @@ export default function App() {
   async function fetchProducts(targetDate = dateFilter || todayYMD) {
     try {
       const query = targetDate ? `?date=${encodeURIComponent(targetDate)}` : "";
-      const productsRes = await fetch(`/api/products${query}`);
+      const productsRes = await fetch(`${API_BASE}/api/products${query}`);
       if (!productsRes.ok) {
         throw new Error("Failed to load products");
       }
@@ -278,7 +280,7 @@ export default function App() {
     setAdjustSaving(true);
     setError("");
     try {
-      const res = await fetch(`/api/products/${product._id}`, {
+      const res = await fetch(`${API_BASE}/api/products/${product._id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -324,7 +326,9 @@ export default function App() {
     };
 
     try {
-      const url = editingId ? `/api/products/${editingId}` : "/api/products";
+      const url = editingId
+        ? `${API_BASE}/api/products/${editingId}`
+        : `${API_BASE}/api/products`;
       const method = editingId ? "PATCH" : "POST";
       const res = await fetch(url, {
         method,
@@ -348,7 +352,7 @@ export default function App() {
   async function handleDelete(id) {
     setError("");
     try {
-      const res = await fetch(`/api/products/${id}`, { method: "DELETE" });
+      const res = await fetch(`${API_BASE}/api/products/${id}`, { method: "DELETE" });
       if (!res.ok) {
         throw new Error("Failed to delete product");
       }

@@ -15,6 +15,23 @@ app.use(
 );
 app.use(express.json());
 
+let dbConnectPromise = null;
+app.use(async (_req, _res, next) => {
+  if (mongoose.connection.readyState !== 1) {
+    try {
+      if (!dbConnectPromise) {
+        dbConnectPromise = connectDB().finally(() => {
+          dbConnectPromise = null;
+        });
+      }
+      await dbConnectPromise;
+    } catch (err) {
+      console.warn(`MongoDB connection failed: ${err.message}`);
+    }
+  }
+  next();
+});
+
 app.get("/api/health", (_req, res) => {
   const dbState = mongoose.connection.readyState === 1 ? "connected" : "disconnected";
   res.json({ status: "ok", db: dbState });
@@ -22,17 +39,17 @@ app.get("/api/health", (_req, res) => {
 
 app.use("/api/products", productsRouter);
 
-async function startServer() {
-  try {
-    await connectDB();
-  } catch (err) {
-    console.warn(`MongoDB connection failed: ${err.message}`);
-    console.warn("Server starting without an active database connection.");
-  }
-
-  app.listen(PORT, () => {
-    console.log(`Server running on http://localhost:${PORT}`);
-  });
+if (!process.env.VERCEL) {
+  connectDB()
+    .catch((err) => {
+      console.warn(`MongoDB connection failed: ${err.message}`);
+      console.warn("Server starting without an active database connection.");
+    })
+    .finally(() => {
+      app.listen(PORT, () => {
+        console.log(`Server running on http://localhost:${PORT}`);
+      });
+    });
 }
 
-startServer();
+export default app;
